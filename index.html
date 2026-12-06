@@ -63,7 +63,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
     <h2>Velkommen!</h2>
     <label>Dit navn<br><input type="text" id="navn" maxlength="30" placeholder="Fx Mette"></label>
     <div id="navn-msg" class="msg"></div>
-    <p class="muted">Vælg en quiz, svar på spørgsmålene og send din svar-kode til værten via SMS. Det er værten, der lægger dine point ind på dashboardet.</p>
+    <p class="muted">Vælg en quiz og svar på spørgsmålene. Dine point gemmes automatisk, så værten kan se dem på dashboardet.</p>
     <div class="grid" id="quiz-valg"></div>
   </div>
   <div class="card hidden" id="spil-form"></div>
@@ -76,6 +76,8 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
     <h2>Overblik</h2>
     <div class="row" id="overblik"></div>
     <div id="banner"></div>
+    <div class="row"><button id="opdater" class="sec">Opdater nu</button></div>
+    <div id="sync-msg" class="muted" style="margin-top:8px"></div>
     <h2 style="margin-top:16px;font-size:1.05rem">Hvem mangler at svare?</h2>
     <div id="mangler"></div>
   </div>
@@ -209,6 +211,51 @@ async function kopier(tekst, msgEl){
   catch (e) { msgEl.textContent = 'Kunne ikke kopiere automatisk. Markér teksten og kopiér den selv.'; }
 }
 
+/* ============ DELT DATABASE (Supabase) ============
+   Svar gemmes direkte, så friends ikke skal sende koder. Nøglen er den offentlige anon-nøgle (må ligge i siden);
+   databasen tillader kun at indsætte og læse svar. */
+const SB_URL = 'https://dapkjurtsoubwuvfnfcr.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhcGtqdXJ0c291Ynd1dmZuZmNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzcwNDQsImV4cCI6MjExMjExMzA0NH0.-pjwJiZ9yNCHeuazjYAe0KMqwnG3r8NDj8pWl69UwvM';
+
+async function sbRequest(path, opts = {}){
+  const r = await fetch(SB_URL + '/rest/v1/' + path, {
+    ...opts,
+    headers: {apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', ...(opts.headers || {})}
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+
+async function gemSvar(quiz, navn, svar){
+  await sbRequest('julequiz_svar', {method:'POST', headers:{Prefer:'return=minimal'}, body: JSON.stringify({navn, quiz_id: quiz.id, svar})});
+}
+
+// Henter alle svar. Den seneste besvarelse pr. person og quiz vinder.
+async function hentSvar(){
+  const rows = await sbRequest('julequiz_svar?select=navn,quiz_id,svar,created_at&order=created_at.asc&limit=5000');
+  for (const r of rows) {
+    const quiz = quizById(r.quiz_id);
+    if (!quiz) continue;
+    const navn = r.navn.trim().replace(/\s+/g,' ');
+    const k = nøgle(navn);
+    if (!db.venner.some(v => nøgle(v) === k)) db.venner.push(navn);
+    const p = db.svar[k] || (db.svar[k] = {q:{}});
+    p.q[quiz.id] = {a: r.svar, at: Date.parse(r.created_at)};
+  }
+  saveDb();
+}
+
+async function opdaterVaert(){
+  $('sync-msg').textContent = 'Henter svar…';
+  try {
+    await hentSvar();
+    $('sync-msg').textContent = 'Opdateret ' + new Date().toLocaleTimeString('da-DK', {hour:'2-digit', minute:'2-digit'}) + ' (opdateres automatisk hvert 15. sekund)';
+  } catch (e) {
+    $('sync-msg').textContent = 'Kunne ikke hente svar (' + e.message + '). Tjek internettet og tryk "Opdater nu".';
+  }
+  renderVaert();
+}
+
 /* ============ LAGRING (værtens enhed) ============ */
 function loadDb(){
   try {
@@ -276,27 +323,33 @@ function visSpoergsmaal(){
   $('annuller').onclick = () => el.classList.add('hidden');
 }
 
-function visResultat(quiz, navn, svar){
+async function visResultat(quiz, navn, svar){
   const p = pointFor(quiz, svar);
-  const kode = lavKode(navn, quiz.id, svar);
-  const besked = `Julequiz - ${navn}, ${quiz.name}: ${p} af ${quiz.questions.length} point. Svar-kode: ${kode}`;
   const el = $('spil-resultat');
   el.innerHTML = `<h2>${quiz.emoji} Du fik ${p} af ${quiz.questions.length} point!</h2>
-    <p>Send koden til værten, så tæller dine point med på dashboardet.</p>
-    <textarea id="kode" readonly>${esc(kode)}</textarea>
+    <p id="gem-msg" class="msg">Gemmer dine svar…</p>
     <div class="row">
-      <button id="kopier" class="sec">Kopiér kode</button>
-      <a class="btn sec" href="sms:?body=${encodeURIComponent(besked)}">Send via SMS</a>
+      <button id="proev" class="sec hidden">Prøv at gemme igen</button>
       <button id="andre" class="ghost">Spil en anden quiz</button>
-    </div>
-    <p class="muted">Virker SMS-knappen ikke, så kopiér koden og send den selv.</p>
-    <div id="res-msg" class="msg"></div>`;
+    </div>`;
   el.classList.remove('hidden');
   $('spil-form').classList.add('hidden');
-  $('kopier').onclick = () => kopier(kode, $('res-msg'));
-  $('kode').onclick = () => $('kode').select();
   $('andre').onclick = () => { el.classList.add('hidden'); window.scrollTo(0,0); };
   el.scrollIntoView({behavior:'smooth', block:'start'});
+
+  const gem = async () => {
+    $('proev').classList.add('hidden');
+    $('gem-msg').textContent = 'Gemmer dine svar…';
+    try {
+      await gemSvar(quiz, navn, svar);
+      $('gem-msg').textContent = 'Dine svar er gemt ✔ Værten kan nu se dine point.';
+    } catch (e) {
+      $('gem-msg').textContent = 'Kunne ikke gemme svarene (' + e.message + '). Tjek internettet.';
+      $('proev').classList.remove('hidden');
+    }
+  };
+  $('proev').onclick = gem;
+  await gem();
 }
 
 $('navn').value = (() => { try { return localStorage.getItem(KEY_NAVN) || ''; } catch (e) { return ''; } })();
@@ -460,7 +513,7 @@ function vis(v){
   $('view-vaert').classList.toggle('hidden', v !== 'vaert');
   $('tab-spil').classList.toggle('on', v === 'spil');
   $('tab-vaert').classList.toggle('on', v === 'vaert');
-  if (v === 'vaert') renderVaert();
+  if (v === 'vaert') opdaterVaert();
   window.scrollTo(0,0);
 }
 $('tab-spil').onclick = () => vis('spil');
@@ -470,6 +523,8 @@ $('tab-vaert').onclick = () => vis('vaert');
 $('link').value = db.link || '';
 visValg();
 opdaterInvite();
+$('opdater').onclick = opdaterVaert;
+setInterval(() => { if (!$('view-vaert').classList.contains('hidden')) opdaterVaert(); }, 15000);
 vis('spil');
 </script>
 </body>
