@@ -61,7 +61,8 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 <section id="view-spil">
   <div class="card">
     <h2>Velkommen!</h2>
-    <label>Dit navn<br><input type="text" id="navn" maxlength="30" placeholder="Fx Mette"></label>
+    <label id="navn-label">Dit navn<br><input type="text" id="navn" maxlength="30" placeholder="Fx Mette"></label>
+    <label id="navn-valg-label" class="hidden">Vælg dit navn<br><select id="navn-valg"></select></label>
     <div id="navn-msg" class="msg"></div>
     <p class="muted">Når værten starter en quiz, vises spørgsmålet her. Alle får det samme spørgsmål samtidig, og værten viser svaret, når alle har svaret.</p>
     <div id="qr-spil" class="row" style="justify-content:center"></div>
@@ -108,12 +109,15 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
   </div>
 
   <div class="card">
-    <h2>Venner</h2>
-    <p class="muted">Navne kommer automatisk ind, når folk svarer. Her kan du tilføje dem på forhånd, så du kan se, hvem der mangler.</p>
+    <h2>Spillere</h2>
+    <p class="muted">Tilføj de spillere, der skal med (fx de 4). Så vælger de deres navn fra en liste, når de åbner siden, og du kan se, hvad de har svaret.</p>
     <div class="row" style="margin-top:0">
-      <input type="text" id="ny-ven" maxlength="30" placeholder="Tilføj navn" style="flex:1;min-width:160px">
+      <input type="text" id="ny-ven" maxlength="30" placeholder="Tilføj spiller" style="flex:1;min-width:160px">
       <button id="tilfoej" class="sec">Tilføj</button>
+      <button id="ryd-spillere" class="ghost">Ryd liste</button>
     </div>
+    <div id="spiller-liste" class="muted" style="margin-top:10px"></div>
+    <div id="spiller-msg" class="msg"></div>
   </div>
 
   <div class="card">
@@ -228,9 +232,30 @@ function saveMine(m){ try { localStorage.setItem(KEY_MINE, JSON.stringify(m)); }
 const mineKey = (quizId, run, idx) => quizId + '|' + run + '|' + idx;
 
 /* ============ SPIL-STATUS (styres af værten) ============ */
-let state = {quiz_id:null, idx:0, reveal:false, run:0};
+let state = {quiz_id:null, idx:0, reveal:false, run:0, spillere:[]};
 let rows = [];             // alle svar fra databasen
-let venLocal = (() => { try { return JSON.parse(localStorage.getItem(KEY_VEN)) || []; } catch (e) { return []; } })();
+
+// Spillerens navn: valgt fra listen, hvis værten har tilføjet spillere; ellers fritekst
+function aktivtNavn(){
+  const sel = $('navn-valg');
+  return sel && !$('navn-valg-label').classList.contains('hidden') ? sel.value : $('navn').value.trim();
+}
+function renderNavnValg(){
+  const liste = state.spillere || [];
+  const sel = $('navn-valg');
+  if (!liste.length) { $('navn-valg-label').classList.add('hidden'); $('navn-label').classList.remove('hidden'); return; }
+  $('navn-label').classList.add('hidden');
+  $('navn-valg-label').classList.remove('hidden');
+  const gemt = (() => { try { return localStorage.getItem(KEY_NAVN) || ''; } catch (e) { return ''; } })();
+  const forrige = sel.value;
+  sel.innerHTML = '<option value="">– vælg dit navn –</option>' + liste.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sel.value = liste.includes(forrige) ? forrige : (liste.includes(gemt) ? gemt : '');
+  sel.onchange = () => { try { localStorage.setItem(KEY_NAVN, sel.value); } catch (e) {} };
+}
+function renderSpillere(){
+  const liste = state.spillere || [];
+  $('spiller-liste').textContent = liste.length ? 'På listen: ' + liste.join(', ') : 'Ingen spillere endnu. Spillerne skriver selv deres navn, indtil du tilføjer dem her.';
+}
 
 /* ============ SPILLER ============ */
 function renderLive(){
@@ -272,8 +297,8 @@ function renderLive(){
 $('live-body').addEventListener('click', async e => {
   const b = e.target.closest('[data-j]');
   if (!b || b.disabled || !state.quiz_id) return;
-  const navn = $('navn').value.trim();
-  if (!navn) { $('navn-msg').textContent = 'Skriv dit navn øverst, så du kan svare.'; $('navn').focus(); return; }
+  const navn = aktivtNavn();
+  if (!navn) { $('navn-msg').textContent = 'Vælg eller skriv dit navn øverst, så du kan svare.'; return; }
   const quiz = quizById(state.quiz_id);
   const idx = state.idx, run = state.run, j = Number(b.dataset.j);
   const mine = loadMine();
@@ -291,15 +316,15 @@ $('live-body').addEventListener('click', async e => {
 
 async function pollStatus(){
   try {
-    const st = (await sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run'))[0];
-    if (JSON.stringify(st) !== JSON.stringify(state)) { state = st; renderLive(); }
+    const st = (await sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run,spillere'))[0];
+    if (JSON.stringify(st) !== JSON.stringify(state)) { state = st; renderNavnValg(); renderSpillere(); renderLive(); }
   } catch (e) { /* prøver igen om to sekunder */ }
 }
 
 /* ============ VÆRT ============ */
 async function hentAlt(){
   const [st, rs] = await Promise.all([
-    sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run'),
+    sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run,spillere'),
     sbRequest('julequiz_svar?select=navn,quiz_id,q_idx,svar,run,created_at&order=created_at.asc&limit=5000')
   ]);
   state = st[0];
@@ -314,7 +339,7 @@ function bygPerson(){
     if (!pers[k]) pers[k] = {navn: navn.trim().replace(/\s+/g,' '), q:{}};
     return pers[k];
   };
-  venLocal.forEach(add);
+  (state.spillere || []).forEach(add);
   for (const r of rows) {
     const quiz = quizById(r.quiz_id);
     if (!quiz) continue;
@@ -347,7 +372,11 @@ function renderAktuel(pers){
   let html = `<p class="muted">Spørgsmål ${state.idx + 1} af ${quiz.questions.length} · <b>${svarede.length} af ${navne.length}</b> har svaret</p>
     <p style="font-size:1.2rem;font-weight:700">${esc(q.q)}</p>`;
   html += ord.map(j => `<div class="opt ${state.reveal && j === q.a ? 'rigtig' : ''}">${esc(q.o[j])} <span class="muted">(${antal[j]} svar)</span></div>`).join('');
-  html += `<p class="muted">Mangler at svare: ${ventende.length ? ventende.map(p => esc(p.navn)).join(', ') : 'ingen 🎉'}</p>`;
+  html += '<h3 style="margin-top:14px">Hvad svarer de?</h3><table><tbody>' + navne.map(p => {
+    const v = p.q[quiz.id] && p.q[quiz.id].a[state.idx];
+    const tekst = v === undefined ? '<span class="pill todo">mangler</span>' : `${esc(q.o[v])}${state.reveal ? (v === q.a ? ' ✔' : ' ✘') : ' <span class="pill done">svaret</span>'}`;
+    return `<tr><td><b>${esc(p.navn)}</b></td><td>${tekst}</td></tr>`;
+  }).join('') + '</tbody></table>';
   el.innerHTML = html;
 }
 
@@ -433,14 +462,28 @@ $('vis').onclick = () => styr({reveal: true});
 $('naeste').onclick = () => styr({idx: (state.idx || 0) + 1, reveal: false});
 $('stop').onclick = () => styr({quiz_id: null, idx: 0, reveal: false});
 
+async function gemSpillere(liste){
+  $('spiller-msg').textContent = '';
+  try {
+    await sbRequest('julequiz_state?id=eq.1', {method:'PATCH', headers:{Prefer:'return=minimal'}, body: JSON.stringify({spillere: liste})});
+    state.spillere = liste;
+    renderSpillere();
+    renderNavnValg();
+    renderVaert();
+  } catch (e) {
+    $('spiller-msg').textContent = 'Kunne ikke gemme spillerlisten (' + e.message + ').';
+  }
+}
 function tilfoejVen(){
   const n = $('ny-ven').value.trim().replace(/\s+/g,' ');
   if (!n) return;
-  if (!venLocal.some(v => nøgle(v) === nøgle(n))) { venLocal.push(n); try { localStorage.setItem(KEY_VEN, JSON.stringify(venLocal)); } catch (e) {} }
+  const liste = state.spillere || [];
+  if (liste.some(v => nøgle(v) === nøgle(n))) { $('ny-ven').value = ''; return; }
   $('ny-ven').value = '';
-  renderVaert();
+  gemSpillere([...liste, n]);
 }
 $('tilfoej').onclick = tilfoejVen;
+$('ryd-spillere').onclick = () => gemSpillere([]);
 $('ny-ven').addEventListener('keydown', e => { if (e.key === 'Enter') tilfoejVen(); });
 
 function opdaterInvite(){
@@ -473,6 +516,7 @@ opdaterInvite();
 setInterval(pollStatus, 2000);
 setInterval(() => { if (!$('view-vaert').classList.contains('hidden')) opdaterVaert(); }, 4000);
 pollStatus();
+renderSpillere();
 vis('spil');
 </script>
 </body>
