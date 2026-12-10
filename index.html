@@ -11,6 +11,7 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
 header{max-width:900px;margin:0 auto 14px;color:#fff;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 h1{font-size:1.5rem;margin:0}
 h2{margin:0 0 10px;font-size:1.2rem}
+h3{margin:0 0 6px;font-size:1rem}
 main{max-width:900px;margin:0 auto}
 .card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .muted{color:var(--muted);font-size:.92rem}
@@ -20,30 +21,28 @@ button.ghost{background:#e9dfcc;color:var(--ink)}
 button.tab{background:#2b5a46;color:#fff}
 button.tab.on{background:var(--gold);color:var(--ink)}
 button:disabled{opacity:.45;cursor:not-allowed}
-input[type=text],textarea{width:100%;font:inherit;padding:10px;border:1px solid #cdbfa5;border-radius:10px;background:#fff;color:var(--ink)}
-textarea{min-height:90px;font-size:.9rem}
+input[type=text],textarea,select{width:100%;font:inherit;padding:10px;border:1px solid #cdbfa5;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;font-size:.9rem}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.quizbtn{background:#fff;color:var(--ink);border:2px solid var(--line);text-align:left;padding:14px;width:100%}
-.quizbtn small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
-.quizbtn:disabled{background:#efe9dc}
-.q{border-top:1px solid var(--line);padding:12px 0}
-.q p{font-weight:600;margin:0 0 6px}
-.opt{display:block;padding:8px 10px;border-radius:8px;cursor:pointer}
-.opt:hover{background:#f3e9d3}
+.svarbtn{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);font-weight:500;margin:6px 0;padding:12px}
+.svarbtn:disabled{opacity:1;cursor:default}
+.svarbtn.rigtig{background:#d6f0d9;border-color:#2e7d32}
+.svarbtn.forkert{background:#fbe0d6;border-color:#c62828}
+.opt{display:block;padding:10px 12px;border-radius:10px;margin:6px 0;border:2px solid var(--line);background:#fff}
+.opt.rigtig{background:#d6f0d9;border-color:#2e7d32}
+.msg{margin-top:8px;font-size:.95rem;min-height:1.2em}
+.hidden{display:none!important}
+.stat{flex:1;min-width:150px;background:#fff;border-radius:12px;padding:12px;border:1px solid var(--line)}
+.big{font-size:1.8rem;font-weight:700}
 .bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
 .bar>div{height:100%;background:var(--green)}
-.big{font-size:1.8rem;font-weight:700}
+.qline{padding:8px 0;border-bottom:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:600}
 .done{background:#d6f0d9;color:#1b5e20}
 .todo{background:#fbe0d6;color:#8a2a00}
 .banner{background:linear-gradient(90deg,var(--gold),#fff3c4);padding:12px 14px;border-radius:12px;font-weight:700;margin-top:12px}
-.msg{margin-top:8px;font-size:.95rem;min-height:1.2em}
-.hidden{display:none!important}
-.stat{flex:1;min-width:150px;background:#fff;border-radius:12px;padding:12px;border:1px solid var(--line)}
-.qline{padding:8px 0;border-bottom:1px solid var(--line)}
 @media (max-width:600px){body{padding:10px}h1{font-size:1.25rem}table{font-size:.82rem}th,td{padding:6px 4px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -53,110 +52,100 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
   <h1>🎄 Julefrokost-quiz</h1>
   <div class="row" style="margin:0">
     <button class="tab" id="tab-spil">Spil</button>
-    <button class="tab" id="tab-vaert">Vært-dashboard</button>
+    <button class="tab" id="tab-vaert">Vært</button>
   </div>
 </header>
 
 <main>
 <!-- ================= SPILLER ================= -->
 <section id="view-spil">
-  <div class="card" id="spil-start">
+  <div class="card">
     <h2>Velkommen!</h2>
     <label>Dit navn<br><input type="text" id="navn" maxlength="30" placeholder="Fx Mette"></label>
     <div id="navn-msg" class="msg"></div>
-    <p class="muted">Vælg en quiz og svar på spørgsmålene. Dine point gemmes automatisk, så værten kan se dem på dashboardet.</p>
-    <div class="grid" id="quiz-valg"></div>
-    <div id="qr-spil" class="row" style="justify-content:center;margin-top:14px"></div>
-    <p class="muted" style="text-align:center">Scan QR-koden for at åbne quizzen på din telefon.</p>
+    <p class="muted">Når værten starter en quiz, vises spørgsmålet her. Alle får det samme spørgsmål samtidig, og værten viser svaret, når alle har svaret.</p>
+    <div id="qr-spil" class="row" style="justify-content:center"></div>
+    <p class="muted" style="text-align:center">Scan QR-koden for at komme med.</p>
   </div>
-  <div class="card hidden" id="spil-form"></div>
-  <div class="card hidden" id="spil-resultat"></div>
+  <div class="card">
+    <h2>Quizzen</h2>
+    <div id="live-body" class="muted">Henter…</div>
+  </div>
 </section>
 
 <!-- ================= VÆRT ================= -->
 <section id="view-vaert" class="hidden">
   <div class="card">
-    <h2>Overblik</h2>
-    <div class="row" id="overblik"></div>
-    <div id="banner"></div>
-    <div class="row"><button id="opdater" class="sec">Opdater nu</button></div>
-    <div id="sync-msg" class="muted" style="margin-top:8px"></div>
-    <h2 style="margin-top:16px;font-size:1.05rem">Hvem mangler at svare?</h2>
-    <div id="mangler"></div>
-  </div>
-
-  <div class="card">
-    <h2>Indsæt svar-koder</h2>
-    <p class="muted">Når en ven har spillet, kopierer I koden og indsætter den her. Flere koder kan indsættes samtidig, fx hele beskeder fra SMS, koderne bliver fundet automatisk.</p>
-    <textarea id="koder" placeholder="JQ1:..."></textarea>
-    <div class="row">
-      <button id="importer" class="sec">Importér svar</button>
-      <button id="ryd-koder" class="ghost">Ryd felt</button>
-    </div>
-    <div id="import-msg" class="msg"></div>
-  </div>
-
-  <div class="card">
-    <h2>Venner og status</h2>
+    <h2>Kør quizzen</h2>
     <div class="row" style="margin-top:0">
-      <input type="text" id="ny-ven" maxlength="30" placeholder="Tilføj navn" style="flex:1;min-width:160px">
-      <button id="tilfoej" class="sec">Tilføj</button>
+      <select id="vaelg" style="flex:1;min-width:180px"></select>
+      <button id="start" class="sec">Start quiz</button>
+      <button id="stop" class="ghost">Stop</button>
     </div>
-    <div id="tabel" style="margin-top:12px"></div>
+    <div class="row">
+      <button id="vis" class="sec">Vis svar</button>
+      <button id="naeste" class="sec">Næste spørgsmål</button>
+    </div>
+    <div id="kor-msg" class="msg"></div>
+    <div id="aktuel" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Overblik</h2>
+    <div class="row" id="overblik" style="margin-top:0"></div>
+    <div id="banner"></div>
+  </div>
+
+  <div class="card">
+    <h2>Stilling</h2>
+    <div id="tabel"></div>
   </div>
 
   <div class="card">
     <h2>Svar pr. spørgsmål</h2>
-    <p class="muted">Hvor mange der har svaret rigtigt. Lavest procent = sværest.</p>
+    <p class="muted">Andel rigtige svar blandt dem, der har svaret. Lav procent = svært.</p>
     <div id="stats"></div>
   </div>
 
   <div class="card">
+    <h2>Venner</h2>
+    <p class="muted">Navne kommer automatisk ind, når folk svarer. Her kan du tilføje dem på forhånd, så du kan se, hvem der mangler.</p>
+    <div class="row" style="margin-top:0">
+      <input type="text" id="ny-ven" maxlength="30" placeholder="Tilføj navn" style="flex:1;min-width:160px">
+      <button id="tilfoej" class="sec">Tilføj</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>Send til vennerne</h2>
-    <label>Link til quizzen (indsæt det fra Claude)<br><input type="text" id="link" placeholder="https://..."></label>
-    <textarea id="invite" readonly style="margin-top:10px;min-height:140px"></textarea>
+    <textarea id="invite" readonly></textarea>
     <div class="row">
       <button id="kopi-invite" class="sec">Kopiér invitation</button>
       <a id="sms-invite" class="btn" href="#">Åbn i SMS</a>
     </div>
-    <div class="row">
-      <button id="kopi-resultat" class="ghost">Kopiér stillingen</button>
-    </div>
     <div id="kopi-msg" class="msg"></div>
-    <p class="muted">Der er ikke noget modtager-nummer i linket, så vælg kontakterne selv i telefonen.</p>
     <h3 style="margin-top:14px">QR-kode til quizzen</h3>
-    <p class="muted">Vis den på skærmen, så de kan scanne den.</p>
     <div id="qr" class="row" style="justify-content:center"></div>
   </div>
 
-  <div class="card">
-    <h2>Nulstil</h2>
-    <p class="muted">Sletter alle venner, svar og point på denne enhed. Brug det kun, hvis I vil starte forfra.</p>
-    <button id="nulstil" class="ghost">Nulstil alt</button>
+  <div class="row">
+    <button id="opdater" class="ghost">Opdater nu</button>
+    <span id="sync-msg" class="muted"></span>
   </div>
 </section>
 </main>
 
 <script>
 /* ============ QUIZZER ============
-   Redigér her. Et spørgsmål: q = spørgsmålet, o = svarmulighederne, a = indeks på det rigtige svar (0 = første).
-   Sæt active:true, når en quiz er klar til at blive spillet. */
+   q = spørgsmålet, o = svarmulighederne, a = indeks på det rigtige svar. Svarene vises i tilfældig (men fælles) rækkefølge. */
 const QUIZZES = [
-  { id:'sl', name:'Dansk Superliga', short:'Superliga', emoji:'⚽', active:true, questions:[
-    {q:'Hvilket år blev Superligaen spillet første gang?', o:['1991','1978','1985','1999'], a:0},
-    {q:'Hvilket stadion spiller FC København hjemmekampe på?', o:['Parken','Brøndby Stadion','Ceres Park','Cepheus Park'], a:0},
-    {q:'Hvilken klub spiller på Ceres Park i Aarhus?', o:['AGF','Brøndby IF','Randers FC','FC Midtjylland'], a:0},
-    {q:'Hvilken klub spiller på MCH Arena i Herning?', o:['FC Midtjylland','Silkeborg IF','AaB','Viborg FF'], a:0},
-    {q:'Hvilken klub spiller på Cepheus Park?', o:['Randers FC','Esbjerg fB','Lyngby BK','Vejle BK'], a:0},
-    {q:'Hvilke farver har Brøndby IF?', o:['Gul og blå','Rød og hvid','Grøn og sort','Gul og rød'], a:0}
-  ]},
-  { id:'pl', name:'Engelsk Premier League', short:'PL', emoji:'🦁', active:true, questions:[
-    {q:'Hvornår blev Premier League stiftet?', o:['1992','1985','2000','1979'], a:0},
-    {q:'Hvilket hold har vundet flest Premier League-titler?', o:['Manchester United','Arsenal','Liverpool','Chelsea'], a:0},
-    {q:'Hvem scorede flest mål i én PL-sæson (36 i 2022/23)?', o:['Erling Haaland','Mohamed Salah','Harry Kane','Alan Shearer'], a:0},
-    {q:'Hvem er PL\'s all-time topscorer?', o:['Alan Shearer','Wayne Rooney','Thierry Henry','Andy Cole'], a:0},
-    {q:'Hvilket stadion spiller Arsenal på?', o:['Emirates Stadium','Etihad Stadium','Anfield','Stamford Bridge'], a:0},
-    {q:'Hvilket hold kaldes "The Toffees"?', o:['Everton','Tottenham','Aston Villa','West Ham'], a:0}
+  { id:'fb', name:'Fodbold', short:'Fodbold', emoji:'⚽', active:true, questions:[
+    {q:'Hvilken klub har vundet flest danske Superliga-titler?', o:['FC København','Brøndby IF','AGF','Aalborg BK'], a:0},
+    {q:'Hvilket år blev Danmark europamester i fodbold for første gang?', o:['1992','1986','1998','2004'], a:0},
+    {q:'Hvem har scoret flest mål i Premier League-historien?', o:['Alan Shearer','Wayne Rooney','Harry Kane','Thierry Henry'], a:0},
+    {q:'Hvilket hold scorede 106 mål i Premier League-sæsonen 2017/18?', o:['Manchester City','Liverpool','Arsenal','Chelsea'], a:0},
+    {q:'Hvilket hold vandt 7-4 over Reading i en PL-kamp med 11 mål, og er den eneste PL-kamp med så mange mål?', o:['Portsmouth','Sunderland','Fulham','Wigan'], a:0},
+    {q:'Hvor mange PL-kampe i træk scorede Arsenal mål i, i 2001-02?', o:['55','30','42','20'], a:0}
   ]},
   { id:'roe', name:'Ågerup og Storevalby', short:'Ågerup', emoji:'🏡', active:true, questions:[
     {q:'Hvornår blev Gundsølillehallen taget i brug?', o:['1977','1967','1987','1957'], a:0},
@@ -167,74 +156,36 @@ const QUIZZES = [
     {q:'Hvornår blev GSG&IF stiftet?', o:['1865','1900','1920','1948'], a:0},
     {q:'Hvilken folkeskole ligger ca. 1,5 km nord for Ågerup?', o:['Lindebjergskolen','Roskilde Katedralskole','Gymnasiet i Frederikssund','Hedehusene Skole'], a:0}
   ]},
-  { id:'jul', name:'Dansk julekultur', short:'Jul', emoji:'🎄', active:true, questions:[
-    {q:'Hvor mange søndage er der i advent?', o:['4','3','5','6'], a:0},
-    {q:'Hvad serveres typisk juleaften med en hel mandel gemt i?', o:['Risalamande','Æbleflæsk','Sild','Gløgg'], a:0},
-    {q:'Hvad vinder den, der finder mandlen i risalamanden?', o:['En marcipangris','Et gavekort','En flaske portvin','Et lod'], a:0},
-    {q:'Hvornår åbner man typisk julegaverne i Danmark?', o:['Juleaften','Juledag','Nytårsaften','Skærtorsdag'], a:0},
-    {q:'Hvor mange lys har en typisk adventsstage?', o:['4','3','7','12'], a:0},
-    {q:'Hvilket af disse er et juleøl?', o:['Tuborg Julebryg','Jever Pilsener','Corona Extra','Heineken'], a:0}
+  { id:'pm', name:'Danske statsministre', short:'Statsmin.', emoji:'🏛️', active:true, questions:[
+    {q:'Hvem blev Danmarks første kvindelige statsminister?', o:['Helle Thorning-Schmidt','Mette Frederiksen','Pia Kjærsgaard','Lene Espersen'], a:0},
+    {q:'Hvem blev først statsminister for Socialdemokratiet?', o:['Thorvald Stauning','Hans Hedtoft','C.T. Zahle','Jens Otto Krag'], a:0},
+    {q:'Hvem var statsminister fra 1982 til 1993?', o:['Poul Schlüter','Poul Nyrup Rasmussen','Anker Jørgensen','Uffe Ellemann-Jensen'], a:0},
+    {q:'Hvilket parti er Mette Frederiksen medlem af?', o:['Socialdemokratiet','Venstre','Radikale Venstre','SF'], a:0},
+    {q:'Hvilken tidligere danske statsminister blev generalsekretær for NATO?', o:['Anders Fogh Rasmussen','Lars Løkke Rasmussen','Poul Nyrup Rasmussen','Poul Schlüter'], a:0},
+    {q:'Hvad hedder statsministerens residens uden for København?', o:['Marienborg','Amalienborg','Gråsten','Sorgenfri'], a:0}
+  ]},
+  { id:'dum', name:'Dumme spørgsmål', short:'Dumme', emoji:'🤪', active:true, questions:[
+    {q:'Hvor mange kilo vejer et ton fjer?', o:['1000 kg','100 kg','10 kg','Det afhænger af fjerene'], a:0},
+    {q:'Hvor mange ben har en edderkop?', o:['8','6','10','4'], a:0},
+    {q:'Hvor mange hjerter har en blæksprutte?', o:['3','1','2','8'], a:0},
+    {q:'Hvilket dyr kan ikke hoppe?', o:['Elefant','Kænguru','Frø','Kat'], a:0},
+    {q:'Hvilken af disse frugter er botanisk set et bær?', o:['Banan','Jordbær','Hindbær','Brombær'], a:0},
+    {q:'Hvad bliver honning aldrig?', o:['Dårlig','Flydende','Gul','Sød'], a:0}
   ]}
 ];
 
 /* ============ HJÆLPERE ============ */
-const KEY_VAERT = 'julequiz-vaert-v1';
-const KEY_NAVN  = 'julequiz-navn';
-const PREFIX    = 'JQ1:';
+const SB_URL = 'https://dapkjurtsoubwuvfnfcr.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhcGtqdXJ0c291Ynd1dmZuZmNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzcwNDQsImV4cCI6MjExMjExMzA0NH0.-pjwJiZ9yNCHeuazjYAe0KMqwnG3r8NDj8pWl69UwvM';
+const KEY_NAVN = 'julequiz-navn';
+const KEY_VEN  = 'julequiz-venner';
+const KEY_MINE = 'julequiz-mine';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const aktive = () => QUIZZES.filter(q => q.active);
 const quizById = id => QUIZZES.find(q => q.id === id);
 const nøgle = n => n.trim().replace(/\s+/g,' ').toLowerCase();
-const pointFor = (quiz, svar) => quiz.questions.reduce((s,q,i) => s + (svar[i] === q.a ? 1 : 0), 0);
-const maxPoint = () => aktive().reduce((s,q) => s + q.questions.length, 0);
-function blanda(liste){
-  const a = [...liste];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-// QR-kode til quizzens adresse (uden #), så friends kan scanne den
-function tegnQR(id){
-  const el = $(id);
-  if (!el) return;
-  el.innerHTML = '';
-  if (typeof QRCode === 'undefined') { el.textContent = 'QR-koden kræver internet for at hente biblioteket.'; return; }
-  new QRCode(el, {text: location.href.split('#')[0], width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M});
-}
-
-function b64urlEncode(str){
-  const bytes = new TextEncoder().encode(str);
-  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
-  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
-function b64urlDecode(s){
-  s = s.replace(/-/g,'+').replace(/_/g,'/');
-  while (s.length % 4) s += '=';
-  const bin = atob(s);
-  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
-}
-function lavKode(navn, quizId, svar){
-  return PREFIX + b64urlEncode(JSON.stringify({n:navn, q:quizId, a:svar}));
-}
-function aabnKode(tekst){
-  if (!tekst.startsWith(PREFIX)) return null;
-  try {
-    const o = JSON.parse(b64urlDecode(tekst.slice(PREFIX.length)));
-    if (typeof o.n !== 'string' || typeof o.q !== 'string' || !Array.isArray(o.a)) return null;
-    return o;
-  } catch (e) { return null; }
-}
-
-async function kopier(tekst, msgEl){
-  try { await navigator.clipboard.writeText(tekst); msgEl.textContent = 'Kopieret ✔'; }
-  catch (e) { msgEl.textContent = 'Kunne ikke kopiere automatisk. Markér teksten og kopiér den selv.'; }
-}
-
-/* ============ DELT DATABASE (Supabase) ============
-   Svar gemmes direkte, så friends ikke skal sende koder. Nøglen er den offentlige anon-nøgle (må ligge i siden);
-   databasen tillader kun at indsætte og læse svar. */
-const SB_URL = 'https://dapkjurtsoubwuvfnfcr.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhcGtqdXJ0c291Ynd1dmZuZmNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzcwNDQsImV4cCI6MjExMjExMzA0NH0.-pjwJiZ9yNCHeuazjYAe0KMqwnG3r8NDj8pWl69UwvM';
+const siteUrl = () => location.href.split('#')[0];
 
 async function sbRequest(path, opts = {}){
   const r = await fetch(SB_URL + '/rest/v1/' + path, {
@@ -245,289 +196,261 @@ async function sbRequest(path, opts = {}){
   return r.status === 204 ? null : r.json();
 }
 
-async function gemSvar(quiz, navn, svar){
-  await sbRequest('julequiz_svar', {method:'POST', headers:{Prefer:'return=minimal'}, body: JSON.stringify({navn, quiz_id: quiz.id, svar})});
+// Fast, men fælles, rækkefølge af svarmuligheder for et spørgsmål (samme for alle)
+function frø(str){
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0); };
+}
+function ordenFor(quizId, idx, n){
+  const r = frø(quizId + ':' + idx);
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const j = r() % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 
-// Henter alle svar. Den seneste besvarelse pr. person og quiz vinder.
-async function hentSvar(){
-  const rows = await sbRequest('julequiz_svar?select=navn,quiz_id,svar,created_at&order=created_at.asc&limit=5000');
+function tegnQR(id){
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = '';
+  if (typeof QRCode === 'undefined') { el.textContent = 'QR-koden kræver internet for at hente biblioteket.'; return; }
+  new QRCode(el, {text: siteUrl(), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M});
+}
+
+async function kopier(tekst, msgEl){
+  try { await navigator.clipboard.writeText(tekst); msgEl.textContent = 'Kopieret ✔'; }
+  catch (e) { msgEl.textContent = 'Kunne ikke kopiere automatisk. Markér teksten og kopiér den selv.'; }
+}
+
+/* ============ SPILLERENS LOKALE DATA ============ */
+function loadMine(){ try { return JSON.parse(localStorage.getItem(KEY_MINE)) || {}; } catch (e) { return {}; } }
+function saveMine(m){ try { localStorage.setItem(KEY_MINE, JSON.stringify(m)); } catch (e) {} }
+const mineKey = (quizId, run, idx) => quizId + '|' + run + '|' + idx;
+
+/* ============ SPIL-STATUS (styres af værten) ============ */
+let state = {quiz_id:null, idx:0, reveal:false, run:0};
+let rows = [];             // alle svar fra databasen
+let venLocal = (() => { try { return JSON.parse(localStorage.getItem(KEY_VEN)) || []; } catch (e) { return []; } })();
+
+/* ============ SPILLER ============ */
+function renderLive(){
+  const body = $('live-body');
+  if (!state.quiz_id) { body.innerHTML = 'Venter på at værten starter en quiz…'; return; }
+  const quiz = quizById(state.quiz_id);
+  if (!quiz) { body.innerHTML = 'Venter på at værten starter en quiz…'; return; }
+  const mine = loadMine();
+  if (state.idx >= quiz.questions.length) {
+    let sc = 0;
+    quiz.questions.forEach((q,i) => { if (mine[mineKey(quiz.id, state.run, i)] === q.a) sc++; });
+    body.innerHTML = `<p><b>${quiz.emoji} ${esc(quiz.name)} er slut!</b></p><p>Din score: ${sc} af ${quiz.questions.length}. Tak for i aften 🎉</p>`;
+    return;
+  }
+  const q = quiz.questions[state.idx];
+  const valgt = mine[mineKey(quiz.id, state.run, state.idx)];
+  const ord = ordenFor(quiz.id, state.idx, q.o.length);
+  let html = `<p class="muted">${quiz.emoji} ${esc(quiz.name)} · spørgsmål ${state.idx + 1} af ${quiz.questions.length}</p>
+    <p style="font-size:1.2rem;font-weight:700">${esc(q.q)}</p>`;
+  html += ord.map(j => {
+    let cls = 'svarbtn';
+    if (state.reveal && j === q.a) cls += ' rigtig';
+    if (state.reveal && valgt === j && j !== q.a) cls += ' forkert';
+    const dis = (valgt !== undefined || state.reveal) ? 'disabled' : '';
+    return `<button class="${cls}" data-j="${j}" ${dis}>${esc(q.o[j])}</button>`;
+  }).join('');
+  if (state.reveal) {
+    if (valgt === undefined) html += '<p>Du nåede ikke at svare.</p>';
+    else if (valgt === q.a) html += '<p><b>✔ Rigtigt!</b></p>';
+    else html += `<p><b>✘ Forkert.</b> Det rigtige svar er: ${esc(q.o[q.a])}</p>`;
+  } else if (valgt === undefined) {
+    html += '<p class="muted">Vælg dit svar. Det kan ikke ændres.</p>';
+  } else {
+    html += '<p><b>Svar sendt ✔</b> Venter på at værten viser svaret…</p>';
+  }
+  body.innerHTML = html;
+}
+
+$('live-body').addEventListener('click', async e => {
+  const b = e.target.closest('[data-j]');
+  if (!b || b.disabled || !state.quiz_id) return;
+  const navn = $('navn').value.trim();
+  if (!navn) { $('navn-msg').textContent = 'Skriv dit navn øverst, så du kan svare.'; $('navn').focus(); return; }
+  const quiz = quizById(state.quiz_id);
+  const idx = state.idx, run = state.run, j = Number(b.dataset.j);
+  const mine = loadMine();
+  mine[mineKey(quiz.id, run, idx)] = j;
+  saveMine(mine);
+  renderLive();
+  try {
+    await sbRequest('julequiz_svar', {method:'POST', headers:{Prefer:'return=minimal'},
+      body: JSON.stringify({navn, quiz_id: quiz.id, q_idx: idx, run, svar: [j]})});
+    $('navn-msg').textContent = '';
+  } catch (err) {
+    $('navn-msg').textContent = 'Svaret kunne ikke sendes (' + err.message + '). Tjek internettet.';
+  }
+});
+
+async function pollStatus(){
+  try {
+    const st = (await sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run'))[0];
+    if (JSON.stringify(st) !== JSON.stringify(state)) { state = st; renderLive(); }
+  } catch (e) { /* prøver igen om to sekunder */ }
+}
+
+/* ============ VÆRT ============ */
+async function hentAlt(){
+  const [st, rs] = await Promise.all([
+    sbRequest('julequiz_state?id=eq.1&select=quiz_id,idx,reveal,run'),
+    sbRequest('julequiz_svar?select=navn,quiz_id,q_idx,svar,run,created_at&order=created_at.asc&limit=5000')
+  ]);
+  state = st[0];
+  rows = rs;
+}
+
+// Samler svar pr. person og quiz: e.a[i] = valgt svar på spørgsmål i (eller undefined)
+function bygPerson(){
+  const pers = {};
+  const add = navn => {
+    const k = nøgle(navn);
+    if (!pers[k]) pers[k] = {navn: navn.trim().replace(/\s+/g,' '), q:{}};
+    return pers[k];
+  };
+  venLocal.forEach(add);
   for (const r of rows) {
     const quiz = quizById(r.quiz_id);
     if (!quiz) continue;
-    const navn = r.navn.trim().replace(/\s+/g,' ');
-    const k = nøgle(navn);
-    if (!db.venner.some(v => nøgle(v) === k)) db.venner.push(navn);
-    const p = db.svar[k] || (db.svar[k] = {q:{}});
-    p.q[quiz.id] = {a: r.svar, at: Date.parse(r.created_at)};
+    const p = add(r.navn);
+    const e = p.q[quiz.id] || (p.q[quiz.id] = {a:[]});
+    if (r.q_idx !== null && r.q_idx !== undefined) e.a[r.q_idx] = r.svar[0];
+    else e.a = r.svar;
   }
-  saveDb();
+  return pers;
+}
+const harSvar = (e, quiz, i) => !!e && e.a[i] !== undefined;
+const pointFor = (e, quiz) => e ? quiz.questions.reduce((s,q,i) => s + (e.a[i] === q.a ? 1 : 0), 0) : 0;
+const besvaretFor = (e, quiz) => e ? quiz.questions.filter((_,i) => e.a[i] !== undefined).length : 0;
+const samletPoint = p => aktive().reduce((s,quiz) => s + pointFor(p.q[quiz.id], quiz), 0);
+const maxPoint = () => aktive().reduce((s,q) => s + q.questions.length, 0);
+
+function renderAktuel(pers){
+  const el = $('aktuel');
+  if (!state.quiz_id) { el.innerHTML = '<span class="muted">Ingen quiz kører lige nu. Vælg en quiz og tryk Start.</span>'; return; }
+  const quiz = quizById(state.quiz_id);
+  if (!quiz) { el.innerHTML = ''; return; }
+  if (state.idx >= quiz.questions.length) { el.innerHTML = `<b>${quiz.emoji} ${esc(quiz.name)} er færdig.</b> Tryk Stop for at afslutte.`; return; }
+  const q = quiz.questions[state.idx];
+  const navne = Object.values(pers);
+  const svarede = navne.filter(p => harSvar(p.q[quiz.id], quiz, state.idx));
+  const ventende = navne.filter(p => !harSvar(p.q[quiz.id], quiz, state.idx));
+  const antal = q.o.map(() => 0);
+  svarede.forEach(p => antal[p.q[quiz.id].a[state.idx]]++);
+  const ord = ordenFor(quiz.id, state.idx, q.o.length);
+  let html = `<p class="muted">Spørgsmål ${state.idx + 1} af ${quiz.questions.length} · <b>${svarede.length} af ${navne.length}</b> har svaret</p>
+    <p style="font-size:1.2rem;font-weight:700">${esc(q.q)}</p>`;
+  html += ord.map(j => `<div class="opt ${state.reveal && j === q.a ? 'rigtig' : ''}">${esc(q.o[j])} <span class="muted">(${antal[j]} svar)</span></div>`).join('');
+  html += `<p class="muted">Mangler at svare: ${ventende.length ? ventende.map(p => esc(p.navn)).join(', ') : 'ingen 🎉'}</p>`;
+  el.innerHTML = html;
+}
+
+function renderVaert(){
+  const pers = bygPerson();
+  const navne = Object.values(pers);
+  const aq = aktive();
+
+  // Overblik
+  const kørsel = state.quiz_id && quizById(state.quiz_id)
+    ? (state.reveal ? 'Svar vist' : 'Spørgsmål åbent')
+    : 'Ingen quiz kører';
+  const svarede = state.quiz_id && quizById(state.quiz_id) && state.idx < quizById(state.quiz_id).questions.length
+    ? navne.filter(p => harSvar(p.q[state.quiz_id], quizById(state.quiz_id), state.idx)).length : 0;
+  $('overblik').innerHTML = `
+    <div class="stat"><div class="muted">Venner</div><div class="big">${navne.length}</div></div>
+    <div class="stat"><div class="muted">Har svaret nu</div><div class="big">${svarede} / ${navne.length}</div></div>
+    <div class="stat"><div class="muted">Status</div><div class="big" style="font-size:1.1rem">${kørsel}</div></div>`;
+
+  // Stilling
+  const rækker = [...navne]
+    .sort((a,b) => samletPoint(b) - samletPoint(a) || a.navn.localeCompare(b.navn,'da'))
+    .map((p,i) => {
+      const celler = aq.map(quiz => {
+        const e = p.q[quiz.id];
+        const b = besvaretFor(e, quiz);
+        return `<td>${b ? pointFor(e, quiz) + ' / ' + quiz.questions.length : '<span class="muted">–</span>'}</td>`;
+      }).join('');
+      return `<tr><td>${i+1}</td><td><b>${esc(p.navn)}</b></td>${celler}<td><b>${samletPoint(p)}</b></td></tr>`;
+    }).join('');
+  const head = aq.map(q => `<th>${q.emoji} ${esc(q.short)}</th>`).join('');
+  $('tabel').innerHTML = navne.length
+    ? `<table><thead><tr><th>#</th><th>Navn</th>${head}<th>I alt</th></tr></thead><tbody>${rækker}</tbody></table>
+       <p class="muted">Maks. ${maxPoint()} point i alt.</p>`
+    : '<p class="muted">Ingen svar endnu.</p>';
+
+  // Statistik pr. spørgsmål
+  let st = '';
+  aq.forEach(quiz => quiz.questions.forEach((q,i) => {
+    const besv = navne.map(p => p.q[quiz.id]).filter(e => harSvar(e, quiz, i));
+    const rigtige = besv.filter(e => e.a[i] === q.a).length;
+    const p = besv.length ? Math.round(rigtige / besv.length * 100) : 0;
+    st += `<div class="qline"><div>${quiz.emoji} ${i+1}. ${esc(q.q)}</div>
+      <div class="muted">${besv.length ? rigtige + ' af ' + besv.length + ' rigtige (' + p + ' %)' : 'ingen svar endnu'}</div>
+      <div class="bar"><div style="width:${p}%"></div></div></div>`;
+  }));
+  $('stats').innerHTML = st || '<span class="muted">Ingen aktive quizzer.</span>';
+
+  renderAktuel(pers);
+  renderKnapper();
+}
+
+function renderKnapper(){
+  const aktivNu = state.quiz_id && quizById(state.quiz_id);
+  $('vis').disabled = !aktivNu || state.reveal;
+  $('naeste').disabled = !aktivNu;
+  $('stop').disabled = !aktivNu;
 }
 
 async function opdaterVaert(){
-  $('sync-msg').textContent = 'Henter svar…';
   try {
-    await hentSvar();
-    $('sync-msg').textContent = 'Opdateret ' + new Date().toLocaleTimeString('da-DK', {hour:'2-digit', minute:'2-digit'}) + ' (opdateres automatisk hvert 15. sekund)';
+    await hentAlt();
+    $('sync-msg').textContent = 'Opdateret ' + new Date().toLocaleTimeString('da-DK', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
   } catch (e) {
-    $('sync-msg').textContent = 'Kunne ikke hente svar (' + e.message + '). Tjek internettet og tryk "Opdater nu".';
+    $('sync-msg').textContent = 'Kunne ikke hente (' + e.message + '). Tjek internettet.';
   }
   renderVaert();
+  renderLive();
 }
 
-/* ============ LAGRING (værtens enhed) ============ */
-function loadDb(){
+async function styr(patch){
+  $('kor-msg').textContent = '';
   try {
-    const d = JSON.parse(localStorage.getItem(KEY_VAERT));
-    if (d && Array.isArray(d.venner) && d.svar) return d;
-  } catch (e) {}
-  return {venner:[], svar:{}, link:''};
-}
-let db = loadDb();
-function saveDb(){ try { localStorage.setItem(KEY_VAERT, JSON.stringify(db)); } catch (e) {} }
-
-/* ============ SPILLER ============ */
-function visValg(){
-  $('quiz-valg').innerHTML = QUIZZES.map(q =>
-    `<button class="quizbtn" data-id="${esc(q.id)}" ${q.active ? '' : 'disabled'}>${q.emoji} ${esc(q.name)}<small>${q.active ? q.questions.length + ' spørgsmål' : 'Kommer snart'}</small></button>`
-  ).join('');
-}
-
-$('quiz-valg').addEventListener('click', e => {
-  const b = e.target.closest('[data-id]');
-  if (!b || b.disabled) return;
-  if (!$('navn').value.trim()) {
-    $('navn-msg').textContent = 'Skriv dit navn først.';
-    $('navn').focus();
-    return;
+    await sbRequest('julequiz_state?id=eq.1', {method:'PATCH', headers:{Prefer:'return=minimal'}, body: JSON.stringify(patch)});
+    await opdaterVaert();
+  } catch (e) {
+    $('kor-msg').textContent = 'Kunne ikke opdatere (' + e.message + ').';
   }
-  $('navn-msg').textContent = '';
-  visForm(quizById(b.dataset.id), $('navn').value.trim());
-});
-
-// Ét spørgsmål ad gangen: kun det aktuelle vises. Ingen "tilbage", og næste spørgsmål vises ikke før svaret er givet.
-let spil = null;
-function visForm(quiz, navn){
-  spil = {quiz, navn, svar:[], i:0};
-  $('spil-resultat').classList.add('hidden');
-  $('spil-form').classList.remove('hidden');
-  visSpoergsmaal();
-  $('spil-form').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-function visSpoergsmaal(){
-  const {quiz, i} = spil;
-  const q = quiz.questions[i];
-  const sidste = i === quiz.questions.length - 1;
-  const ord = blanda(q.o.map((_, j) => j)); // svarmulighederne vises i tilfældig rækkefølge
-  const el = $('spil-form');
-  el.innerHTML = `<h2>${quiz.emoji} ${esc(quiz.name)}</h2>
-    <p class="muted">Spørgsmål ${i+1} af ${quiz.questions.length}</p>
-    <div class="q" style="border-top:0;padding-top:0">
-      <p style="font-size:1.15rem">${esc(q.q)}</p>
-      ${ord.map(j => `<label class="opt"><input type="radio" name="svar" value="${j}"> ${esc(q.o[j])}</label>`).join('')}
-    </div>
-    <div id="form-msg" class="msg"></div>
-    <div class="row">
-      <button id="naeste" class="sec">${sidste ? 'Se mine point' : 'Næste'}</button>
-      <button id="annuller" class="ghost">Annuller</button>
-    </div>`;
-  $('naeste').onclick = () => {
-    const r = document.querySelector('input[name="svar"]:checked');
-    if (!r) { $('form-msg').textContent = 'Vælg et svar først.'; return; }
-    spil.svar.push(Number(r.value));
-    spil.i++;
-    if (spil.i < quiz.questions.length) visSpoergsmaal();
-    else visResultat(quiz, spil.navn, spil.svar);
-  };
-  $('annuller').onclick = () => el.classList.add('hidden');
-}
-
-async function visResultat(quiz, navn, svar){
-  const p = pointFor(quiz, svar);
-  const el = $('spil-resultat');
-  el.innerHTML = `<h2>${quiz.emoji} Du fik ${p} af ${quiz.questions.length} point!</h2>
-    <p id="gem-msg" class="msg">Gemmer dine svar…</p>
-    <div class="row">
-      <button id="proev" class="sec hidden">Prøv at gemme igen</button>
-      <button id="andre" class="ghost">Spil en anden quiz</button>
-    </div>`;
-  el.classList.remove('hidden');
-  $('spil-form').classList.add('hidden');
-  $('andre').onclick = () => { el.classList.add('hidden'); window.scrollTo(0,0); };
-  el.scrollIntoView({behavior:'smooth', block:'start'});
-
-  const gem = async () => {
-    $('proev').classList.add('hidden');
-    $('gem-msg').textContent = 'Gemmer dine svar…';
-    try {
-      await gemSvar(quiz, navn, svar);
-      $('gem-msg').textContent = 'Dine svar er gemt ✔ Værten kan nu se dine point.';
-    } catch (e) {
-      $('gem-msg').textContent = 'Kunne ikke gemme svarene (' + e.message + '). Tjek internettet.';
-      $('proev').classList.remove('hidden');
-    }
-  };
-  $('proev').onclick = gem;
-  await gem();
-}
-
-$('navn').value = (() => { try { return localStorage.getItem(KEY_NAVN) || ''; } catch (e) { return ''; } })();
-$('navn').addEventListener('input', () => { try { localStorage.setItem(KEY_NAVN, $('navn').value); } catch (e) {} });
-
-/* ============ VÆRT ============ */
-const personSvar = navn => db.svar[nøgle(navn)] || {q:{}};
-const samletPoint = navn => aktive().reduce((s,quiz) => {
-  const sv = personSvar(navn).q[quiz.id];
-  return s + (sv ? pointFor(quiz, sv.a) : 0);
-}, 0);
-const mangler = navn => aktive().filter(quiz => !personSvar(navn).q[quiz.id]);
-
-function renderVaert(){
-  const aq = aktive();
-  const V = db.venner;
-  const total = V.length * aq.length;
-  let done = 0;
-  V.forEach(v => aq.forEach(quiz => { if (personSvar(v).q[quiz.id]) done++; }));
-  const faerdige = V.filter(v => mangler(v).length === 0).length;
-  const pct = total ? Math.round(done / total * 100) : 0;
-
-  $('overblik').innerHTML = `
-    <div class="stat"><div class="muted">Venner</div><div class="big">${V.length}</div></div>
-    <div class="stat"><div class="muted">Svar afleveret</div><div class="big">${done} / ${total}</div><div class="bar"><div style="width:${pct}%"></div></div></div>
-    <div class="stat"><div class="muted">Helt færdige</div><div class="big">${faerdige} / ${V.length}</div></div>`;
-
-  if (!V.length) {
-    $('mangler').innerHTML = '<span class="muted">Tilføj venner eller importér svar-koder for at se status.</span>';
-  } else {
-    $('mangler').innerHTML = aq.map(quiz => {
-      const ventende = V.filter(v => !personSvar(v).q[quiz.id]);
-      return `<div class="qline">${quiz.emoji} <b>${esc(quiz.name)}</b>: ${ventende.length
-        ? esc(ventende.join(', '))
-        : '<span class="pill done">alle har svaret ✔</span>'}</div>`;
-    }).join('') || '<span class="muted">Ingen aktive quizzer.</span>';
-  }
-
-  if (V.length && aq.length && faerdige === V.length) {
-    const top = Math.max(...V.map(samletPoint));
-    const vindere = V.filter(v => samletPoint(v) === top);
-    $('banner').innerHTML = `<div class="banner">🎉 Alle har svaret! ${vindere.length > 1 ? 'Delt førsteplads' : 'Vinder'}: ${esc(vindere.join(' og '))} med ${top} af ${maxPoint()} point.</div>`;
-  } else {
-    $('banner').innerHTML = '';
-  }
-
-  const rækker = [...V]
-    .sort((a,b) => samletPoint(b) - samletPoint(a) || a.localeCompare(b,'da'))
-    .map((v,i) => {
-      const m = mangler(v);
-      const celler = aq.map(quiz => {
-        const sv = personSvar(v).q[quiz.id];
-        return `<td>${sv ? pointFor(quiz, sv.a) + ' / ' + quiz.questions.length : '<span class="muted">–</span>'}</td>`;
-      }).join('');
-      const status = m.length === 0
-        ? '<span class="pill done">færdig</span>'
-        : `<span class="pill todo">mangler ${m.length}</span>`;
-      return `<tr><td>${i+1}</td><td><b>${esc(v)}</b></td>${celler}<td><b>${samletPoint(v)}</b></td><td>${status}</td><td><button class="ghost" data-slet="${esc(nøgle(v))}" style="padding:4px 8px">✕</button></td></tr>`;
-    }).join('');
-  const head = aq.map(q => `<th>${q.emoji} ${esc(q.short)}</th>`).join('');
-  $('tabel').innerHTML = V.length
-    ? `<table><thead><tr><th>#</th><th>Navn</th>${head}<th>I alt</th><th>Status</th><th></th></tr></thead><tbody>${rækker}</tbody></table>`
-    : '<p class="muted">Ingen venner endnu.</p>';
-
-  let st = '';
-  aq.forEach(quiz => {
-    const besvarere = V.map(v => personSvar(v).q[quiz.id]).filter(Boolean);
-    quiz.questions.forEach((q,i) => {
-      const n = besvarere.length;
-      const rigtige = besvarere.filter(s => s.a[i] === q.a).length;
-      const p = n ? Math.round(rigtige / n * 100) : 0;
-      st += `<div class="qline"><div>${quiz.emoji} ${i+1}. ${esc(q.q)}</div>
-        <div class="muted">${n ? rigtige + ' af ' + n + ' rigtige (' + p + ' %)' : 'ingen svar endnu'}</div>
-        <div class="bar"><div style="width:${p}%"></div></div></div>`;
-    });
-  });
-  $('stats').innerHTML = st || '<span class="muted">Ingen aktive quizzer endnu.</span>';
-}
-
-$('importer').onclick = () => {
-  const koder = $('koder').value.split(/\s+/).filter(t => t.startsWith(PREFIX));
-  if (!koder.length) { $('import-msg').textContent = 'Ingen gyldige koder fundet. En kode starter med JQ1:'; return; }
-  let ok = 0, fejl = 0, nye = 0, opd = 0;
-  for (const t of koder) {
-    const o = aabnKode(t);
-    const quiz = o && quizById(o.q);
-    if (!quiz || !quiz.active || o.a.length !== quiz.questions.length ||
-        !o.a.every((x,i) => Number.isInteger(x) && x >= 0 && x < quiz.questions[i].o.length)) { fejl++; continue; }
-    const navn = o.n.trim().replace(/\s+/g,' ');
-    if (!navn) { fejl++; continue; }
-    const k = nøgle(navn);
-    if (!db.venner.some(v => nøgle(v) === k)) { db.venner.push(navn); nye++; }
-    const p = db.svar[k] || (db.svar[k] = {q:{}});
-    if (p.q[quiz.id]) opd++;
-    p.q[quiz.id] = {a:o.a, at:Date.now()};
-    ok++;
-  }
-  saveDb();
-  $('koder').value = '';
-  renderVaert();
-  $('import-msg').textContent = `${ok} svar importeret${opd ? ' (' + opd + ' opdateret)' : ''}${nye ? ', ' + nye + ' nye venner' : ''}${fejl ? '. ' + fejl + ' kode(r) kunne ikke læses' : ''}.`;
-};
-$('ryd-koder').onclick = () => { $('koder').value = ''; $('import-msg').textContent = ''; };
+$('start').onclick = () => styr({quiz_id: $('vaelg').value, idx: 0, reveal: false, run: (state.run || 0) + 1});
+$('vis').onclick = () => styr({reveal: true});
+$('naeste').onclick = () => styr({idx: (state.idx || 0) + 1, reveal: false});
+$('stop').onclick = () => styr({quiz_id: null, idx: 0, reveal: false});
 
 function tilfoejVen(){
   const n = $('ny-ven').value.trim().replace(/\s+/g,' ');
   if (!n) return;
-  if (!db.venner.some(v => nøgle(v) === nøgle(n))) { db.venner.push(n); saveDb(); }
+  if (!venLocal.some(v => nøgle(v) === nøgle(n))) { venLocal.push(n); try { localStorage.setItem(KEY_VEN, JSON.stringify(venLocal)); } catch (e) {} }
   $('ny-ven').value = '';
   renderVaert();
 }
 $('tilfoej').onclick = tilfoejVen;
 $('ny-ven').addEventListener('keydown', e => { if (e.key === 'Enter') tilfoejVen(); });
 
-// Slet ven: første klik spørger, andet klik sletter
-$('tabel').addEventListener('click', e => {
-  const b = e.target.closest('[data-slet]');
-  if (!b) return;
-  if (!b.dataset.klar) { b.dataset.klar = '1'; b.textContent = 'Slet?'; return; }
-  const k = b.dataset.slet;
-  db.venner = db.venner.filter(v => nøgle(v) !== k);
-  delete db.svar[k];
-  saveDb();
-  renderVaert();
-});
-
 function opdaterInvite(){
-  const link = $('link').value.trim();
-  const aq = aktive().map(q => q.emoji + ' ' + q.name).join(', ');
-  const tekst = `Hej! 🎄 Julefrokost-quizzen er klar.\n\nSpil her: ${link || '[indsæt link]'}\n\nSådan gør du: skriv dit navn, vælg en quiz, svar på spørgsmålene og send din svar-kode tilbage til mig via SMS.\n\nQuizzer: ${aq}`;
+  const tekst = `Hej! 🎄 Julefrokost-quizzen er i gang.\n\nÅbn linket og skriv dit navn: ${siteUrl()}\n\nSvar på spørgsmålene, når værten starter quizzen.`;
   $('invite').value = tekst;
   $('sms-invite').href = 'sms:?body=' + encodeURIComponent(tekst);
 }
-$('link').addEventListener('input', () => { db.link = $('link').value; saveDb(); opdaterInvite(); });
 $('kopi-invite').onclick = () => kopier($('invite').value, $('kopi-msg'));
-$('kopi-resultat').onclick = () => {
-  const V = [...db.venner].sort((a,b) => samletPoint(b) - samletPoint(a));
-  const linjer = V.map((v,i) => `${i+1}. ${v}: ${samletPoint(v)} af ${maxPoint()} point${mangler(v).length ? ' (mangler ' + mangler(v).length + ' quiz)' : ''}`);
-  kopier('🎄 Julequiz-stillingen\n' + linjer.join('\n'), $('kopi-msg'));
-};
 
-let nulBekr = false;
-$('nulstil').onclick = () => {
-  if (!nulBekr) {
-    nulBekr = true;
-    $('nulstil').textContent = 'Klik igen for at slette alt';
-    setTimeout(() => { nulBekr = false; $('nulstil').textContent = 'Nulstil alt'; }, 4000);
-    return;
-  }
-  db = {venner:[], svar:{}, link:''};
-  saveDb();
-  $('link').value = '';
-  opdaterInvite();
-  renderVaert();
-  nulBekr = false;
-  $('nulstil').textContent = 'Nulstil alt';
-};
-
+/* ============ NAVIGATION ============ */
 function vis(v){
   $('view-spil').classList.toggle('hidden', v !== 'spil');
   $('view-vaert').classList.toggle('hidden', v !== 'vaert');
@@ -538,15 +461,18 @@ function vis(v){
 }
 $('tab-spil').onclick = () => vis('spil');
 $('tab-vaert').onclick = () => vis('vaert');
+$('opdater').onclick = opdaterVaert;
 
 /* ============ START ============ */
-$('link').value = db.link || '';
-visValg();
-opdaterInvite();
-$('opdater').onclick = opdaterVaert;
-tegnQR('qr');
+$('navn').value = (() => { try { return localStorage.getItem(KEY_NAVN) || ''; } catch (e) { return ''; } })();
+$('navn').addEventListener('input', () => { try { localStorage.setItem(KEY_NAVN, $('navn').value); } catch (e) {} });
+$('vaelg').innerHTML = aktive().map(q => `<option value="${esc(q.id)}">${q.emoji} ${esc(q.name)} (${q.questions.length} spørgsmål)</option>`).join('');
 tegnQR('qr-spil');
-setInterval(() => { if (!$('view-vaert').classList.contains('hidden')) opdaterVaert(); }, 15000);
+tegnQR('qr');
+opdaterInvite();
+setInterval(pollStatus, 2000);
+setInterval(() => { if (!$('view-vaert').classList.contains('hidden')) opdaterVaert(); }, 4000);
+pollStatus();
 vis('spil');
 </script>
 </body>
