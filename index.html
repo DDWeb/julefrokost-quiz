@@ -46,6 +46,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 .qline{padding:8px 0;border-bottom:1px solid var(--line)}
 @media (max-width:600px){body{padding:10px}h1{font-size:1.25rem}table{font-size:.82rem}th,td{padding:6px 4px}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <header>
@@ -65,6 +66,8 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
     <div id="navn-msg" class="msg"></div>
     <p class="muted">Vælg en quiz og svar på spørgsmålene. Dine point gemmes automatisk, så værten kan se dem på dashboardet.</p>
     <div class="grid" id="quiz-valg"></div>
+    <div id="qr-spil" class="row" style="justify-content:center;margin-top:14px"></div>
+    <p class="muted" style="text-align:center">Scan QR-koden for at åbne quizzen på din telefon.</p>
   </div>
   <div class="card hidden" id="spil-form"></div>
   <div class="card hidden" id="spil-resultat"></div>
@@ -121,6 +124,9 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
     </div>
     <div id="kopi-msg" class="msg"></div>
     <p class="muted">Der er ikke noget modtager-nummer i linket, så vælg kontakterne selv i telefonen.</p>
+    <h3 style="margin-top:14px">QR-kode til quizzen</h3>
+    <p class="muted">Vis den på skærmen, så de kan scanne den.</p>
+    <div id="qr" class="row" style="justify-content:center"></div>
   </div>
 
   <div class="card">
@@ -182,6 +188,19 @@ const quizById = id => QUIZZES.find(q => q.id === id);
 const nøgle = n => n.trim().replace(/\s+/g,' ').toLowerCase();
 const pointFor = (quiz, svar) => quiz.questions.reduce((s,q,i) => s + (svar[i] === q.a ? 1 : 0), 0);
 const maxPoint = () => aktive().reduce((s,q) => s + q.questions.length, 0);
+function blanda(liste){
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// QR-kode til quizzens adresse (uden #), så friends kan scanne den
+function tegnQR(id){
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = '';
+  if (typeof QRCode === 'undefined') { el.textContent = 'QR-koden kræver internet for at hente biblioteket.'; return; }
+  new QRCode(el, {text: location.href.split('#')[0], width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M});
+}
 
 function b64urlEncode(str){
   const bytes = new TextEncoder().encode(str);
@@ -300,12 +319,13 @@ function visSpoergsmaal(){
   const {quiz, i} = spil;
   const q = quiz.questions[i];
   const sidste = i === quiz.questions.length - 1;
+  const ord = blanda(q.o.map((_, j) => j)); // svarmulighederne vises i tilfældig rækkefølge
   const el = $('spil-form');
   el.innerHTML = `<h2>${quiz.emoji} ${esc(quiz.name)}</h2>
     <p class="muted">Spørgsmål ${i+1} af ${quiz.questions.length}</p>
     <div class="q" style="border-top:0;padding-top:0">
       <p style="font-size:1.15rem">${esc(q.q)}</p>
-      ${q.o.map((o,j) => `<label class="opt"><input type="radio" name="svar" value="${j}"> ${esc(o)}</label>`).join('')}
+      ${ord.map(j => `<label class="opt"><input type="radio" name="svar" value="${j}"> ${esc(q.o[j])}</label>`).join('')}
     </div>
     <div id="form-msg" class="msg"></div>
     <div class="row">
@@ -524,6 +544,8 @@ $('link').value = db.link || '';
 visValg();
 opdaterInvite();
 $('opdater').onclick = opdaterVaert;
+tegnQR('qr');
+tegnQR('qr-spil');
 setInterval(() => { if (!$('view-vaert').classList.contains('hidden')) opdaterVaert(); }, 15000);
 vis('spil');
 </script>
